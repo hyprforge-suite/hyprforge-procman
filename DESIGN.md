@@ -120,7 +120,11 @@ each, with figures beside it.
   - **temperatures and fans** from hwmon beside each graph (Windows
     shows none for the CPU);
   - **pressure** (PSI) for CPU, memory and I/O, which answers "is the
-    machine actually *waiting*", not just "is it busy";
+    machine actually *waiting*", not just "is it busy". One reading it
+    must not take at face value: a program idling in an io_uring wait
+    (Ghostty sits in `io_cqring_wait`) is counted by the kernel as
+    waiting on I/O, so raw I/O pressure reads 80–90% with idle disks.
+    That is not a machine struggling, and nothing here should say so;
   - **battery** draw and time left (`BAT1`, UPower, as the tray reads
     it);
   - a hover on any point says what used the most at that moment, so the
