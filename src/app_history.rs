@@ -77,23 +77,18 @@ pub fn save(path: &Path, history: &History) -> Result<(), String> {
     hyprforge_paths::write_atomic(path, &text).map_err(|e| e.to_string())
 }
 
-#[cfg(feature = "desktop")]
-/// What to call a window class: its launcher entry's `Name=` when one is
-/// installed under that id (exactly, or ignoring case), else the class.
-pub fn app_name(db: &hyprforge_mime::MimeDb, class: &str) -> String {
-    entry(db, class).map(|a| a.name.clone()).unwrap_or_else(|| class.to_owned())
-}
-
-/// The launcher entry for a window class: on Wayland a class is the app
-/// id, which is the entry's file name — exactly, or in another case
-/// (`Steam` is `steam.desktop`).
+/// What to call a window class: its launcher entry's `Name=` when one
+/// answers to it, else the class.
 ///
-/// Behind `desktop` like `app_name`: the recorder is built without it,
-/// and has no launcher entries to look anything up in.
+/// Which entry a class belongs to is `MimeDb::app_for_window`'s question —
+/// the entry's file name, in any case, or an entry's `StartupWMClass=`. It
+/// used to be answered here by file name alone, which left an X11 program
+/// whose class is not its entry's name (Bambu Studio) shown as its class,
+/// with no icon. Behind `desktop`: the recorder is built without it, and
+/// has no launcher entries to look anything up in.
 #[cfg(feature = "desktop")]
-pub fn entry<'a>(db: &'a hyprforge_mime::MimeDb, class: &str) -> Option<&'a hyprforge_mime::App> {
-    let wanted = format!("{class}.desktop");
-    db.app(&wanted).or_else(|| db.all_apps().into_iter().find(|a| a.id.eq_ignore_ascii_case(&wanted)))
+pub fn app_name(db: &hyprforge_mime::MimeDb, class: &str) -> String {
+    db.app_for_window(class).map(|a| a.name.clone()).unwrap_or_else(|| class.to_owned())
 }
 
 /// One app's slice of one reading.
@@ -177,6 +172,23 @@ impl History {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(feature = "desktop")]
+    #[test]
+    fn a_window_that_only_an_entrys_startup_class_claims_is_named_by_that_entry() {
+        let dir = tempfile::tempdir().unwrap();
+        let apps = dir.path().join("applications");
+        std::fs::create_dir_all(&apps).unwrap();
+        // An X11 program whose windows are `bambu-studio`, not the entry's file name.
+        std::fs::write(
+            apps.join("BambuStudio.desktop"),
+            "[Desktop Entry]\nName=Bambu Studio\nExec=sh\nStartupWMClass=bambu-studio\n",
+        )
+        .unwrap();
+        let db = hyprforge_mime::MimeDb::load_from(&[dir.path().to_path_buf()], &[]);
+        assert_eq!(app_name(&db, "bambu-studio"), "Bambu Studio", "by StartupWMClass");
+        assert_eq!(app_name(&db, "chrome-abc-Default"), "chrome-abc-Default", "nothing installed answers to it, so it is shown as itself");
+    }
 
     #[test]
     fn each_day_says_its_total_and_the_chosen_apps_part_oldest_first() {

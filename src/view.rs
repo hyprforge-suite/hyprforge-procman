@@ -453,7 +453,7 @@ impl App {
         match (&self.desktop, &app.flatpak) {
             // A Flatpak's lead is already named after its app.
             (_, Some(_)) => app.lead.name.clone(),
-            (Some(d), None) => hyprforge_procman::app_history::entry(&d.db, &app.class).map_or_else(|| app.lead.name.clone(), |a| a.name.clone()),
+            (Some(d), None) => d.db.app_for_window(&app.class).map_or_else(|| app.lead.name.clone(), |a| a.name.clone()),
             (None, None) => app.lead.name.clone(),
         }
     }

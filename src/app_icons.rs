@@ -6,7 +6,6 @@
 //! should not wait for either. Until they arrive a row shows the window
 //! class and no icon, which is what it showed before there were any.
 
-use hyprforge_procman::app_history;
 use iced::widget::{container, image, svg, Space};
 use iced::{Element, Length};
 use std::collections::HashMap;
@@ -40,7 +39,7 @@ pub const SIDE: u32 = 24;
 /// The icon for `class`, if its entry names one any theme has. `Icon=`
 /// may also be a path, which is drawn as it is.
 pub fn find(desktop: &Desktop, class: &str) -> Option<Icon> {
-    let name = app_history::entry(&desktop.db, class)?.icon.clone()?;
+    let name = desktop.db.app_for_window(class)?.icon.clone()?;
     named(desktop, &name)
 }
 
